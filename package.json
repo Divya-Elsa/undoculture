@@ -1,0 +1,14 @@
+{
+  "name": "undoculture-website",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js", "start:prod": "node --env-file=.env server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "multer": "^1.4.5-lts.1"
+  }
+}
