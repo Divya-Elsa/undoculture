@@ -1,4 +1,4 @@
-const express = require('express'), multer = require('multer'), path = require('path'), crypto = require('crypto');
+const express = require('express'), multer = require('multer'), path = require('path'), crypto = require('crypto'), fs = require('fs'), os = require('os');
 const V = require('./views');
 const store = require('./store');
 const PROD = process.env.NODE_ENV === 'production';
@@ -8,13 +8,41 @@ if (PROD && (!PASS || !SECRET || SECRET === 'change-me')) { console.error('Set A
 if (PROD && !store.remote) console.warn('WARNING: no Supabase configured - uploads and content are stored on local disk and may be lost on redeploy.');
 const helmet = require('helmet'), rateLimit = require('express-rate-limit');
 
+// Project descriptions: paragraphs are separated by a blank line. The first one
+// sits above the photo carousel, the rest below it. Editable in /admin.
+const DESCRIPTIONS = {
+  'between-buns': `Between Buns is a burger brand built around a simple truth: the best part is what happens in the middle. We created an identity that feels as bold and generous as the food itself, with a punchy logo, a warm colour palette drawn from toasted buns, melted cheese and flame-grilled patties, and a playful voice that never takes itself too seriously.
+
+The identity carries across packaging, menus, signage and social media, so every touchpoint has the same bite. From wrappers and takeaway bags to launch posts and in-store graphics, the system is easy to spot and hard to forget: a brand that makes you hungry before you have even read the menu.`,
+  'the-better-brownies': `The Better Brownies set out to turn an everyday treat into something worth celebrating. We shaped an identity around that promise, with rich chocolate tones, friendly typography and a tone of voice that is warm, confident and just a little indulgent.
+
+The system extends across boxes, labels, stickers and social content, designed to look as good on a shelf as it does in an unboxing video. Every piece keeps the product at the centre and turns a simple box of brownies into something people want to gift, share and come back for.`,
+  'kopi-sippio': `Kopi Sippio is a coffee brand made for slow sips and good conversation. We built its identity around the everyday ritual of coffee, pairing an expressive logotype with an earthy palette inspired by roasted beans and creamy milk to capture its relaxed, welcoming character.
+
+From cups, sleeves and packaging to menu boards and social media, the visual language creates a consistent and inviting experience at every touchpoint. The result is a brand that feels familiar from the very first visit and gives regulars something to recognise and return to.`
+};
 const DEFAULT_CONTENT = {
   images: {}, stats: {},
   projects: [
-    { slug: 'between-buns', title: 'Between Buns', description: 'Lorem ipsum dolor sit amet. Sit iste necessitatibus ut recusandae corrupti eos sunt officiis sit possimus vero? Sed impedit tempore et rerum corporis qui suscipit assumenda.' },
-    { slug: 'the-better-brownies', title: 'The Better Brownies', description: 'Project description goes here.' },
-    { slug: 'kopi-sippio', title: 'Kopi Sippio', description: 'Project description goes here.' }
+    { slug: 'between-buns', title: 'Between Buns', description: DESCRIPTIONS['between-buns'] },
+    { slug: 'the-better-brownies', title: 'The Better Brownies', description: DESCRIPTIONS['the-better-brownies'] },
+    { slug: 'kopi-sippio', title: 'Kopi Sippio', description: DESCRIPTIONS['kopi-sippio'] }
   ]
+};
+// Bring stored content up to the current shape. Safe to run on every start.
+const PLACEHOLDER = /lorem ipsum|^project description goes here\.?$/i;
+const migrate = c => {
+  c.images = c.images || {}; c.stats = c.stats || {}; c.projects = c.projects || [];
+  for (const p of c.projects) {
+    if (!Array.isArray(p.photos)) { // carousel photos used to be four fixed image slots
+      p.photos = [1, 2, 3, 4].map(i => c.images[`p-${p.slug}-${i}`]).filter(Boolean);
+      [1, 2, 3, 4].forEach(i => delete c.images[`p-${p.slug}-${i}`]);
+    }
+    if (DESCRIPTIONS[p.slug] && (!p.description || PLACEHOLDER.test(p.description.trim()))) p.description = DESCRIPTIONS[p.slug];
+  }
+  // The poster gallery starts out showing the Design Studio "Graphic Designs" images (linked, not copied).
+  if (!Array.isArray(c.posters)) c.posters = [1, 2, 3, 4].map(i => ({ slot: `design-graphic-${i}` }));
+  return c;
 };
 let content = DEFAULT_CONTENT;
 const save = () => store.saveContent(content);
@@ -27,7 +55,7 @@ app.set('trust proxy', 1);
 app.use(helmet({
   contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-    fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', ...(store.origin ? [store.origin] : [])], formAction: ["'self'"], frameAncestors: ["'none'"], objectSrc: ["'none'"], upgradeInsecureRequests: PROD ? [] : null
+    fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', 'blob:', ...(store.origin ? [store.origin] : [])], formAction: ["'self'"], frameAncestors: ["'none'"], objectSrc: ["'none'"], upgradeInsecureRequests: PROD ? [] : null
   } },
   referrerPolicy: { policy: 'same-origin' },
   hsts: PROD ? undefined : false
@@ -57,7 +85,7 @@ app.get('/departments/design', (q, r) => html(r, V.design(content)));
 app.get('/departments/marketing', (q, r) => html(r, V.marketing(content)));
 app.get('/departments/:k', (q, r) => { const d = V.DEPTS.find(x => x.k === q.params.k); d ? html(r, V.soon(d)) : r.status(404).send(V.notFound()); });
 const lim = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, handler: (q, r) => q.path === '/contact' ? r.redirect('/?err=1#contact') : r.status(429).send('Too many attempts. Try again later.') });
-const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+const str = (v, n) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim().slice(0, n) : '';
 app.post('/contact', lim(15 * 60 * 1000, 5), ah(async (q, r) => {
   const b = q.body;
   if (b.website) return r.redirect('/?sent=1#contact'); // honeypot
@@ -84,7 +112,7 @@ const authed = async q => {
 const eq = (a, b) => { const h = x => crypto.createHmac('sha256', SECRET).update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 const cookieFlags = `HttpOnly; SameSite=Strict; Path=/${PROD ? '; Secure' : ''}`;
 const guard = ah(async (q, r, n) => (await authed(q)) ? n() : r.redirect('/admin'));
-app.get('/admin', ah(async (q, r) => html(r, (await authed(q)) ? V.admin(content, await store.listEnquiries()) : V.adminLogin(q.query.e))));
+app.get('/admin', ah(async (q, r) => html(r, (await authed(q)) ? V.admin(content, await store.listEnquiries(), q.query) : V.adminLogin(q.query.e))));
 app.post('/admin/login', lim(15 * 60 * 1000, 10), ah(async (q, r) => {
   if (!eq(str(q.body.password, 200), PASS)) return r.redirect('/admin?e=1');
   const id = crypto.randomBytes(32).toString('hex'), exp = Date.now() + TTL;
@@ -96,40 +124,80 @@ app.post('/admin/logout', ah(async (q, r) => {
   r.setHeader('Set-Cookie', `uc_admin=; ${cookieFlags}; Max-Age=0`); r.redirect('/admin');
 }));
 
-// uploads (kept in memory, then sent to Supabase Storage / local disk)
+// The whole admin page is one form saved by one Update button. Files are spooled
+// to a temp folder, then sent one at a time to Supabase Storage / local disk.
+const MAX_FILES = 40, MAX_MB = 15;
 const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 },
-  fileFilter: (q, f, cb) => cb(null, /^image\/(png|jpe?g|webp|gif|svg\+xml|avif)$/.test(f.mimetype))
-});
-const validSlot = (q, r, n) => V.slotList(content).some(s => s.id === q.params.id) ? n() : r.status(404).send('Unknown slot');
-const drop = async id => { const u = content.images[id]; delete content.images[id]; if (u) await store.delImage(u); };
-app.post('/admin/slot/:id', guard, validSlot, upload.single('file'), ah(async (q, r) => {
-  if (q.file) {
-    const ext = (path.extname(q.file.originalname).toLowerCase().match(/^\.[a-z0-9]{1,5}$/) || [''])[0];
-    const url = await store.putImage(`${q.params.id}-${Date.now()}${ext}`, q.file.buffer, q.file.mimetype);
-    await drop(q.params.id); content.images[q.params.id] = url; await save();
-  }
-  r.redirect('/admin');
-}));
-app.post('/admin/slot/:id/delete', guard, validSlot, ah(async (q, r) => { await drop(q.params.id); await save(); r.redirect('/admin'); }));
+  dest: path.join(os.tmpdir(), 'undoculture-uploads'),
+  limits: { fileSize: MAX_MB * 1024 * 1024, files: MAX_FILES, fields: 2000, fieldSize: 64 * 1024 },
+  fileFilter: (q, f, cb) => { const ok = /^image\/(png|jpe?g|webp|gif|svg\+xml|avif)$/.test(f.mimetype); if (!ok) q.skipped = (q.skipped || 0) + 1; cb(null, ok); }
+}).any();
+const receive = (q, r, n) => upload(q, r, e => e ? r.redirect('/admin?err=' + ({ LIMIT_FILE_SIZE: 'size', LIMIT_FILE_COUNT: 'count' }[e.code] || 'upload')) : n());
+const urlsOf = c => new Set([...Object.values(c.images), ...c.projects.flatMap(p => p.photos), ...c.posters.map(x => x.url).filter(Boolean)]);
+const posterKey = x => x.slot ? 'slot:' + x.slot : x.url;
 
-// content edits
-app.post('/admin/stats', guard, ah(async (q, r) => { ['clients', 'campaigns', 'roi', 'audience'].forEach(k => content.stats[k] = str(q.body[k], 20)); await save(); r.redirect('/admin'); }));
-app.post('/admin/project', guard, ah(async (q, r) => {
-  let s = slug(str(q.body.title, 100)), n = s, i = 2; while (content.projects.some(p => p.slug === n)) n = s + '-' + i++;
-  content.projects.push({ slug: n, title: str(q.body.title, 100) || 'Untitled', description: str(q.body.description, 3000) }); await save(); r.redirect('/admin');
-}));
-app.post('/admin/project/:s', guard, ah(async (q, r) => { const p = content.projects.find(x => x.slug === q.params.s); if (p) { p.description = str(q.body.description, 3000); await save(); } r.redirect('/admin'); }));
-app.post('/admin/project/:s/delete', guard, ah(async (q, r) => {
-  await Promise.all(Object.keys(content.images).filter(k => k.startsWith('p-' + q.params.s + '-')).map(drop));
-  content.projects = content.projects.filter(p => p.slug !== q.params.s); await save(); r.redirect('/admin');
+app.post('/admin/save', guard, receive, ah(async (q, r) => {
+  const b = q.body || {}, files = q.files || [], made = [], flags = [];
+  const list = k => [].concat(b[k] ?? []).filter(v => typeof v === 'string');
+  const filesFor = k => files.filter(f => f.fieldname === k);
+  const put = async (prefix, f) => {
+    const ext = (path.extname(f.originalname).toLowerCase().match(/^\.[a-z0-9]{1,5}$/) || [''])[0];
+    const url = await store.putImage(`${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`, await fs.promises.readFile(f.path), f.mimetype);
+    made.push(url); return url;
+  };
+  const next = structuredClone(content);
+  try {
+    ['clients', 'campaigns', 'roi', 'audience'].forEach(k => { if (typeof b[k] === 'string') next.stats[k] = str(b[k], 20); });
+
+    // projects: delete, then edit what is left
+    const gone = new Set(list('delproject'));
+    next.projects = next.projects.filter(p => !gone.has(p.slug));
+    gone.forEach(s => delete next.images[`p-${s}-cover`]);
+    for (const p of next.projects) {
+      if (typeof b['title:' + p.slug] === 'string') p.title = str(b['title:' + p.slug], 100) || p.title;
+      if (typeof b['desc:' + p.slug] === 'string') p.description = str(b['desc:' + p.slug], 3000);
+      const rm = new Set(list('rmphoto:' + p.slug)); p.photos = p.photos.filter(u => !rm.has(u));
+      for (const f of filesFor('photos:' + p.slug)) p.photos.push(await put(`p-${p.slug}`, f));
+    }
+    const title = str(b.new_title, 100);
+    if (title) {
+      let s = slug(title), n = s, i = 2; while (next.projects.some(p => p.slug === n)) n = s + '-' + i++;
+      const p = { slug: n, title, description: str(b.new_desc, 3000), photos: [] };
+      for (const f of filesFor('new_photos')) p.photos.push(await put(`p-${n}`, f));
+      for (const f of filesFor('new_cover').slice(0, 1)) next.images[`p-${n}-cover`] = await put(`p-${n}-cover`, f);
+      next.projects.push(p);
+    } else if (filesFor('new_photos').length || filesFor('new_cover').length || str(b.new_desc, 1)) flags.push('nt=1');
+
+    // poster gallery
+    const rmp = new Set(list('rmposter'));
+    next.posters = next.posters.filter(x => !rmp.has(posterKey(x)));
+    for (const f of filesFor('posters')) next.posters.push({ url: await put('poster', f) });
+
+    // fixed image slots (home, about, design studio, project covers)
+    const valid = new Set(V.slotList(next).map(s => s.id));
+    for (const id of list('rmslot')) if (valid.has(id)) delete next.images[id];
+    for (const f of files) {
+      const id = f.fieldname.startsWith('slot:') && f.fieldname.slice(5);
+      if (id && valid.has(id)) next.images[id] = await put(id, f);
+    }
+    await store.saveContent(next);
+  } catch (e) {
+    made.forEach(u => store.delImage(u)); throw e;
+  } finally {
+    files.forEach(f => fs.unlink(f.path, () => {}));
+  }
+  // Swap in the new content, then delete stored files nothing points to any more.
+  const prev = content; content = next;
+  const keep = urlsOf(next); for (const u of urlsOf(prev)) if (!keep.has(u)) store.delImage(u);
+  if (q.skipped) flags.push('skip=' + q.skipped);
+  r.redirect('/admin?' + ['ok=1', ...flags].join('&'));
 }));
 app.use((q, r) => r.status(404).send(V.notFound()));
 app.use((e, q, r, n) => { console.error(e); if (r.headersSent) return n(e); r.status(500).send('Something went wrong. Please try again.'); });
 
-store.getContent(DEFAULT_CONTENT).then(c => {
-  content = c; content.images = content.images || {}; content.stats = content.stats || {};
+store.getContent(DEFAULT_CONTENT).then(async c => {
+  const before = JSON.stringify(c); content = migrate(c);
+  if (JSON.stringify(content) !== before) await save().catch(e => console.error('Could not save updated content:', e.message));
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`UndoCulture running on http://localhost:${port} (storage: ${store.remote ? 'Supabase' : 'local files'})`));
 }).catch(e => { console.error('Could not load content:', e.message); process.exit(1); });

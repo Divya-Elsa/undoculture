@@ -53,5 +53,107 @@ if (fine && !reduce) {
 }
 $$('.svc-c').forEach(c => c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c.style.setProperty('--x', e.clientX - r.left + 'px'); c.style.setProperty('--y', e.clientY - r.top + 'px'); }));
 
-document.addEventListener('click', e => { const b = e.target.closest('[data-confirm]'); if (b && !confirm(b.dataset.confirm)) e.preventDefault(); });
 if (location.search.includes('err=1')) { const s = document.getElementById('senterr'); if (s) s.style.display = 'block'; }
+
+// gallery lightbox: click a photo to see it large, then move through the set with
+// the arrows, the keyboard or a swipe. Repeated photos (carousel loop) count once.
+const galleries = $$('[data-gallery]');
+if (galleries.length) {
+  const icon = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>`;
+  const lb = document.createElement('div');
+  lb.className = 'lb'; lb.hidden = true;
+  lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Photo viewer');
+  lb.innerHTML = `<figure><img alt=""></figure><button type="button" class="lb-p" aria-label="Previous photo">${icon('M15 5l-7 7 7 7')}</button><button type="button" class="lb-n" aria-label="Next photo">${icon('M9 5l7 7-7 7')}</button><button type="button" class="lb-x" aria-label="Close">${icon('M6 6l12 12M18 6 6 18')}</button><div class="lb-c" aria-live="polite"></div>`;
+  document.body.append(lb);
+  const pic = $('img', lb), count = $('.lb-c', lb), btns = $$('button', lb);
+  pic.draggable = false;
+  let list = [], at = 0, back = null, sx = null, swiped = false;
+  const show = k => {
+    at = (k + list.length) % list.length;
+    pic.src = list[at].src; pic.alt = list[at].alt;
+    count.textContent = `${at + 1} / ${list.length}`;
+    if (list.length > 1) [at + 1, at - 1].forEach(j => { new Image().src = list[(j + list.length) % list.length].src; });
+  };
+  const open = (g, img, byKey) => {
+    const seen = new Set();
+    list = $$('img', g).filter(x => !seen.has(x.src) && seen.add(x.src)).map(x => ({ src: x.src, alt: x.alt }));
+    back = byKey ? document.activeElement : null;
+    lb.classList.toggle('single', list.length < 2);
+    show(Math.max(0, list.findIndex(x => x.src === img.src)));
+    lb.hidden = false; root.classList.add('lb-open');
+    requestAnimationFrame(() => lb.classList.add('on'));
+    $('.lb-x', lb).focus();
+  };
+  const close = () => {
+    lb.classList.remove('on'); lb.hidden = true; root.classList.remove('lb-open'); pic.removeAttribute('src');
+    if (back) back.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur();
+  };
+  galleries.forEach(g => {
+    $$('img', g).forEach(img => {
+      const tile = img.parentElement;
+      if (tile.getAttribute('aria-hidden') === 'true') return; // loop copies: clickable, but not in the tab order
+      tile.tabIndex = 0; tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', 'View photo');
+    });
+    g.addEventListener('click', e => { const img = e.target.closest('img'); if (img) open(g, img); });
+    g.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); open(g, $('img', e.target), true); }
+    });
+  });
+  lb.addEventListener('click', e => {
+    if (swiped) { swiped = false; return; }
+    const b = e.target.closest('button');
+    if (b) return b.classList.contains('lb-x') ? close() : show(at + (b.classList.contains('lb-n') ? 1 : -1));
+    if (e.target !== pic) close(); // click on the dark backdrop
+  });
+  lb.addEventListener('pointerdown', e => { sx = e.clientX; });
+  lb.addEventListener('pointerup', e => {
+    if (sx === null) return;
+    const dx = e.clientX - sx; sx = null;
+    if (Math.abs(dx) > 50 && list.length > 1) { swiped = true; show(at + (dx < 0 ? 1 : -1)); setTimeout(() => { swiped = false; }, 300); }
+  });
+  document.addEventListener('keydown', e => {
+    if (lb.hidden) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight' && list.length > 1) show(at + 1);
+    else if (e.key === 'ArrowLeft' && list.length > 1) show(at - 1);
+    else if (e.key === 'Tab') { // keep keyboard focus inside the viewer
+      const vis = btns.filter(b => b.getClientRects().length), i = vis.indexOf(document.activeElement);
+      e.preventDefault(); vis[(i + (e.shiftKey ? -1 : 1) + vis.length) % vis.length].focus();
+    }
+  });
+}
+
+// admin: the whole page is one form with one Update button
+const af = $('#adm-form');
+if (af) {
+  const MAX_FILES = 40, MAX_MB = 15, btn = $('.abar button', af);
+  let dirty = false;
+  af.addEventListener('input', () => { dirty = true; });
+  af.addEventListener('change', e => {
+    dirty = true;
+    const inp = e.target; if (inp.type !== 'file') return;
+    if (inp.multiple) { // several photos: small previews under the picker
+      const pv = $('.apreview', inp.closest('.aadd'));
+      pv.replaceChildren(...[...inp.files].filter(f => f.type.startsWith('image/')).map(f => Object.assign(new Image(), { src: URL.createObjectURL(f), alt: '' })));
+      return;
+    }
+    const slot = inp.closest('.aslot'), ph = slot && $('.ph', slot); if (!ph) return;
+    let im = $('img', ph);
+    if (!('orig' in ph.dataset)) ph.dataset.orig = im ? im.getAttribute('src') : '';
+    const f = inp.files[0];
+    if (f) { if (!im) { im = new Image(); im.alt = ''; ph.append(im); } im.src = URL.createObjectURL(f); }
+    else if (ph.dataset.orig) im.src = ph.dataset.orig; else if (im) im.remove();
+    slot.classList.toggle('is-new', !!f);
+  });
+  af.addEventListener('submit', e => {
+    const files = $$('input[type=file]', af).flatMap(i => [...i.files]), big = files.filter(f => f.size > MAX_MB * 1048576);
+    const stop = msg => { e.preventDefault(); alert(msg); };
+    if (files.length > MAX_FILES) return stop(`You picked ${files.length} files. Please upload at most ${MAX_FILES} at a time: press Update, then add the rest.`);
+    if (big.length) return stop(`${big.map(f => f.name).join(', ')} ${big.length > 1 ? 'are' : 'is'} larger than ${MAX_MB} MB. Please choose a smaller image.`);
+    const del = $$('input[name=delproject]:checked', af).map(i => `"${i.dataset.title}"`);
+    if (del.length && !confirm(`Delete ${del.join(', ')}? The project and its photos will be removed. This can't be undone.`)) return e.preventDefault();
+    dirty = false; btn.disabled = true; btn.textContent = 'Saving…';
+  });
+  addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('pageshow', () => { btn.disabled = false; btn.textContent = 'Update'; });
+}
