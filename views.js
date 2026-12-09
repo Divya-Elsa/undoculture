@@ -12,12 +12,16 @@ const DEPTS = [
   { k: 'community', n: 'Community', full: 'Community', url: '/departments/community', d: 'We believe meaningful connections are the foundation of lasting impact. Through creative collaborations, events, initiatives and shared experiences, we bring people, ideas and communities together. From building creative networks to empowering emerging talent, we create spaces for collaboration, exchange and growth—turning shared interests into collective action and lasting relationships.', s: 'Bringing people, creators and businesses together.' }
 ];
 
+const WORKFOLIO = [['logos', 'Logos & Branding'], ['graphic', 'Graphic Designs'], ['web', 'Web Designs']];
+
 const img = (c, slot, cls = '', extra = '') => {
   const u = c.images[slot];
   return `<div class="ph ${cls}" ${extra}>${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}</div>`;
 };
 
-const nav = (a, o) => `<header class="nav ${o.center ? 'center' : ''} ${o.solid ? 'solid' : ''}">
+// Same header on every page (sizes from the home page); `solid` only adds a dark
+// background on pages that don't open with a dark hero.
+const nav = (a, o) => `<header class="nav${o.solid ? ' solid' : ''}">
 <a href="/" class="logo"><img src="/img/logo.png" alt="UndoCulture"></a>
 <nav class="pill"><span class="hi"></span><a href="/" class="${a === 'home' ? 'on' : ''}">Home</a><a href="/about" class="${a === 'about' ? 'on' : ''}">About</a>
 <div class="dd"><button type="button" class="${a === 'dept' ? 'on' : ''}">Departments ${CH}</button><div class="menu">${DEPTS.map(d => `<a href="${d.url}">${d.full}</a>`).join('')}</div></div>
@@ -42,7 +46,7 @@ const ctaCard = `<section class="wrap"><div class="cta-card"><h2>Lets make<br>so
 const hero = (h, o = {}) => `<section class="hero ${o.tall ? 'tall' : ''}"><div class="orb"></div>${o.ghost ? `<span class="ghost a">${o.ghost}</span><span class="ghost b">${o.ghost}</span>` : ''}<div class="hero-in">${h}</div></section>`;
 const projCard = (c, p) => `<a class="pcard" href="/projects/${p.slug}">${img(c, 'p-' + p.slug + '-cover', 'r-card')}<b>${esc(p.title)}</b></a>`;
 
-const home = c => layout({ title: 'Home', active: 'home', center: 1, big: 1, noglow: 1 }, `
+const home = c => layout({ title: 'Home', active: 'home', big: 1, noglow: 1 }, `
 ${hero(`<h1><span class="acc">Undo</span> the<br>ordinary<span class="acc">.</span></h1><p>We are a <b>creative design agency</b> committed to crafting impactful visual experiences and delivering diverse <b>design solutions</b> that build memorable brands across the globe.</p>`, { tall: 1 })}
 <section class="wrap depts"><div class="dimg">${DEPTS.map((d, i) => img(c, 'dept-' + d.k, 'r-sq' + (i === 1 ? ' on' : ''), `data-i="${i}"`)).join('')}</div>
 <div><small class="eyebrow">OUR DEPARTMENTS</small><ul class="acc-list">${DEPTS.map((d, i) => `<li class="${i === 1 ? 'open' : ''}" data-i="${i}"><button type="button"><span>${d.n}</span>${A.replace('14', '28').replace('14', '28')}</button><div class="ac"><div><p>${d.d}</p></div></div></li>`).join('')}</ul></div></section>
@@ -85,11 +89,11 @@ ${hero('<h1>Make your mark.</h1>', { ghost: 'Design' })}
 <ul class="rule-list">${['Logo Design & Brand Identity', 'Branding & Corporate Collateral', 'Packaging & Print Design', 'Graphic & Social Media Design', 'Motion Graphics & Video', 'Web Design & Development' , 'UI/UX Design', 'Art Direction & Creative Direction' ].map(t => `<li>${t}</li>`).join('')}</ul></section>
 <section class="band"><div class="wrap"><p>Built to stand out.<br>Designed to be remembered.</p></div></section>
 <section class="wrap pad"><small class="eyebrow">WHAT WE HAVE DONE SO FAR</small><h2 class="h2">Our workfolio</h2>
-${[['logos', 'Logos & Branding'], ['graphic', 'Graphic Designs'], ['web', 'Web Designs']].map(([k, t]) => `<div class="wf-h"><h3>${t}</h3><i></i><a class="vall" href="/projects">VIEW ALL <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 3.5 3 3 3-3"/></svg></a></div><div class="grid4">${[1, 2, 3, 4].map(i => img(c, `design-${k}-${i}`, 'r-4x3')).join('')}</div>`).join('')}</section>${ctaCard}`);
+${WORKFOLIO.map(([k, t]) => `<div class="wf-h"><h3>${t}</h3><i></i><a class="vall" href="/projects">VIEW ALL <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 3.5 3 3 3-3"/></svg></a></div><div class="grid4" data-gallery>${[1, 2, 3, 4].map(i => img(c, `design-${k}-${i}`, 'r-4x3')).join('')}</div>`).join('')}</section>${ctaCard}`);
 
 const soon = d => layout({ title: d.full, active: 'dept' }, `${hero(`<h1><span class="acc">Coming</span> soon<span class="acc">.</span></h1><p><b>${d.full}</b> is on its way. ${esc(d.s || '')}</p>`, { tall: 1 })}${ctaCard}`);
 
-const about = c => layout({ title: 'About', active: 'about', center: 1, cls: 'scaled' }, `
+const about = c => layout({ title: 'About', active: 'about', cls: 'scaled' }, `
 <section class="hero about-hero"><div class="orb"></div><div class="wm" aria-hidden="true">Undo Culture</div><div class="hero-in"><h1>About Us.</h1></div></section>
 <section class="wrap about2">
 <h2>Who we are.</h2><p>Undo Culture is a multidisciplinary creative studio built around ideas, imagination and the drive to make things matter. We bring together design, digital marketing, architecture and community to create work that goes beyond the ordinary. We believe creativity isn't limited to a single discipline, and neither should the possibilities. By bringing diverse talents and perspectives under one roof, we turn ideas into identities, spaces into experiences and visions into reality. We're a team of thinkers, creators and doers who believe in questioning conventions and finding better ways to create.</p>
@@ -97,30 +101,86 @@ const about = c => layout({ title: 'About', active: 'about', center: 1, cls: 'sc
 <h2>What we do</h2><p>We bring together a range of creative and professional services to help ideas take shape and businesses move forward. From building distinctive brand identities and crafting digital experiences to creating performance-driven marketing campaigns and designing meaningful spaces, we approach every project with curiosity, strategy and purpose. Through our collaborative approach, we connect creativity with functionality, aesthetics with impact and ideas with execution.</p>
 <hr class="rule">${img(c, 'about-main', 'r-about2')}</section>`);
 
-const projects = c => layout({ title: 'Projects', active: 'projects', solid: 1 }, `<section class="wrap pad"><small class="eyebrow">OUR PROJECTS</small><h2 class="h2">Good work<br>speaks for itself.</h2><div class="grid3 mt">${c.projects.map(p => projCard(c, p)).join('')}</div></section>`);
-const project = (c, p) => { const parts = String(p.description || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); const [d1 = '', d2 = d1] = parts;
-  return layout({ title: p.title, active: 'projects', solid: 1, cls: 'scaled', minfoot: 1 }, `<section class="wrap proj"><div class="crumb"><span>Project</span> / ${esc(p.title)}</div><h1>${esc(p.title)}</h1><p>${esc(d1)}</p></section>
-<div class="strip">${img(c, `p-${p.slug}-4`, 'sp lead-tile', 'aria-hidden="true"')}${[1, 2, 3, 4].map(i => img(c, `p-${p.slug}-${i}`, 'sp')).join('')}</div>
-<section class="wrap proj proj2"><p>${esc(d2)}</p></section>`); };
+// Poster gallery entries are either an uploaded image ({url}) or a link to a fixed image slot ({slot}).
+const posterUrls = c => (c.posters || []).map(x => x.slot ? c.images[x.slot] : x.url).filter(Boolean);
+const projects = c => { const ps = posterUrls(c);
+  return layout({ title: 'Projects', active: 'projects', solid: 1 }, `<section class="wrap pad"><small class="eyebrow">OUR PROJECTS</small><h2 class="h2">Good work<br>speaks for itself.</h2><div class="grid3 mt">${c.projects.map(p => projCard(c, p)).join('')}</div>
+${ps.length ? `<hr class="thin"><small class="eyebrow">POSTERS &amp; GRAPHICS</small><div class="posters mt" data-gallery>${ps.map(u => `<div class="pst"><img src="${esc(u)}" alt="Poster design" loading="lazy"></div>`).join('')}</div>` : ''}</section>`); };
+
+// Endless photo carousel: the photos are repeated until one set is wider than the
+// screen, then the set is drawn twice and slid left by exactly one set width.
+const carousel = p => {
+  const ph = p.photos || [];
+  if (!ph.length) return `<div class="marquee still"><div class="track">${'<div class="ph sp"></div>'.repeat(4)}</div></div>`;
+  const set = []; while (set.length < 6) set.push(...ph);
+  const tile = (u, i) => i < ph.length ? `<div class="ph sp"><img src="${esc(u)}" alt="${esc(`${p.title}, photo ${i + 1}`)}"></div>` : `<div class="ph sp dup" aria-hidden="true"><img src="${esc(u)}" alt=""></div>`;
+  return `<div class="marquee" data-gallery><div class="track" style="--n:${set.length}">${[...set, ...set].map(tile).join('')}</div></div>`;
+};
+const project = (c, p) => { const [lead = '', ...rest] = String(p.description || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  return layout({ title: p.title, active: 'projects', solid: 1, cls: 'scaled', minfoot: 1 }, `<section class="wrap proj"><div class="crumb"><span>Project</span> / ${esc(p.title)}</div><h1>${esc(p.title)}</h1>${lead ? `<p>${esc(lead)}</p>` : ''}</section>
+${carousel(p)}
+<section class="wrap proj proj2">${rest.map(x => `<p>${esc(x)}</p>`).join('')}</section>`); };
 const notFound = () => layout({ title: 'Not found', solid: 1 }, `<section class="wrap pad"><h2 class="h2">Page not found.</h2><a class="ulink" href="/">BACK HOME ${A}</a></section>`);
 
 // ---- admin ----
-const slotList = c => {
-  const s = DEPTS.map(d => ({ id: 'dept-' + d.k, label: d.full + ' (home page)', g: 'Home — departments' }));
-  s.push({ id: 'about-main', label: 'About page image', g: 'About' });
-  [['logos', 'Logos & Branding'], ['graphic', 'Graphic Designs'], ['web', 'Web Designs']].forEach(([k, t]) => [1, 2, 3, 4].forEach(i => s.push({ id: `design-${k}-${i}`, label: `${t} #${i}`, g: 'Design Studio — workfolio' })));
-  c.projects.forEach(p => { s.push({ id: `p-${p.slug}-cover`, label: 'Cover (home + projects list)', g: 'Project — ' + p.title }); [1, 2, 3, 4].forEach(i => s.push({ id: `p-${p.slug}-${i}`, label: 'Image ' + i, g: 'Project — ' + p.title })); });
+// Fixed image slots on the public pages (project covers are added per project).
+const pageSlots = () => {
+  const s = DEPTS.map(d => ({ id: 'dept-' + d.k, label: d.full, g: 'Home page: departments' }));
+  s.push({ id: 'about-main', label: 'About page image', g: 'About page' });
+  WORKFOLIO.forEach(([k, t]) => [1, 2, 3, 4].forEach(i => s.push({ id: `design-${k}-${i}`, label: `${t} #${i}`, g: 'Design Studio: workfolio' })));
   return s;
 };
+const slotList = c => [...pageSlots(), ...c.projects.map(p => ({ id: `p-${p.slug}-cover`, label: 'Cover photo' }))];
 const adminLogin = err => layout({ title: 'Admin', solid: 1, nofoot: 1 }, `<section class="wrap adm"><h2 class="h2">Admin</h2>${err ? '<p class="err">Wrong password.</p>' : ''}<form method="post" action="/admin/login" class="aform"><input type="password" name="password" placeholder="Password" autofocus><button class="btn-t">Log in</button></form></section>`);
-const admin = (c, enq) => {
-  const groups = {}; slotList(c).forEach(s => (groups[s.g] = groups[s.g] || []).push(s));
-  return layout({ title: 'Admin', solid: 1, nofoot: 1 }, `<section class="wrap adm"><div class="adm-top"><h2 class="h2">Admin</h2><form method="post" action="/admin/logout"><button class="btn-o">Log out</button></form></div>
-<h3>Marketing stats</h3><form method="post" action="/admin/stats" class="aform row">${[['clients', 'Satisfied Clients'], ['campaigns', 'Campaigns Delivered'], ['roi', 'Avg ROI Achieved'], ['audience', 'Audience Reached']].map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(c.stats[k] || '')}" placeholder="e.g. 120+"></label>`).join('')}<button class="btn-t">Save</button></form>
-<h3>Projects</h3>${c.projects.map(p => `<form method="post" action="/admin/project/${p.slug}" class="aform"><label>${esc(p.title)} — description<textarea name="description">${esc(p.description)}</textarea></label><div class="row"><button class="btn-t">Save</button><button class="btn-o" formaction="/admin/project/${p.slug}/delete" data-confirm="Delete this project?">Delete</button></div></form>`).join('')}
-<form method="post" action="/admin/project" class="aform row"><label>New project title<input name="title" required></label><label>Description<input name="description"></label><button class="btn-t">Add project</button></form>
-<h3>Images</h3>${Object.entries(groups).map(([g, list]) => `<h4>${esc(g)}</h4><div class="agrid">${list.map(s => `<div class="aslot"><div class="ph r-4x3">${c.images[s.id] ? `<img src="${esc(c.images[s.id])}" alt="">` : ''}</div><b>${esc(s.label)}</b>
-<form method="post" action="/admin/slot/${s.id}" enctype="multipart/form-data"><input type="file" name="file" accept="image/*" required><button class="btn-t">Upload</button></form>${c.images[s.id] ? `<form method="post" action="/admin/slot/${s.id}/delete"><button class="lnk">Remove</button></form>` : ''}</div>`).join('')}</div>`).join('')}
+
+const ADMIN_MSG = {
+  size: 'A file was larger than 15 MB, so nothing was saved. Please choose a smaller image and press Update again.',
+  count: 'Too many files at once (the limit is 40), so nothing was saved. Please upload them in smaller batches.',
+  upload: 'The upload did not go through, so nothing was saved. Please try again.'
+};
+const notices = m => {
+  const n = [], skip = Number(m.skip) || 0;
+  if (m.err) n.push(['bad', ADMIN_MSG[m.err] || ADMIN_MSG.upload]);
+  if (m.ok) n.push(['good', 'Changes saved.']);
+  if (skip > 0) n.push(['warn', `${skip} file${skip > 1 ? 's were' : ' was'} skipped because ${skip > 1 ? 'they are not images' : 'it is not an image'}.`]);
+  if (m.nt) n.push(['warn', 'The new project was not added because it had no title. Please give it a title and choose its photos again.']);
+  return n.map(([k, t]) => `<p class="anote ${k}" role="status">${t}</p>`).join('');
+};
+const PARA_HINT = '<small>Leave a blank line between paragraphs. The first paragraph shows above the photos, the rest below them.</small>';
+const fileIn = (label, name, multiple) => `<label class="afile"><span>${label}</span><input type="file" name="${name}" accept="image/*"${multiple ? ' multiple' : ''}></label>`;
+const addPhotos = (label, name) => `<div class="aadd">${fileIn(label, name, 1)}<div class="apreview"></div></div>`;
+const thumb = u => `<div class="ph r-4x3">${u ? `<img src="${esc(u)}" alt="">` : ''}</div>`;
+const rmBox = (name, value, text = 'Remove') => `<label class="arm"><input type="checkbox" name="${name}" value="${esc(value)}"> ${text}</label>`;
+const slotCard = (c, s) => { const u = c.images[s.id];
+  return `<div class="aslot">${thumb(u)}<b>${esc(s.label)}</b>${fileIn(u ? 'Replace image' : 'Choose image', 'slot:' + s.id)}${u ? rmBox('rmslot', s.id) : ''}</div>`; };
+const photoCard = (u, name, label) => `<div class="aslot">${thumb(u)}<b>${esc(label)}</b>${rmBox(name, u)}</div>`;
+const posterCard = (c, x, i) => {
+  if (!x.slot) return photoCard(x.url, 'rmposter', 'Poster ' + (i + 1));
+  const s = pageSlots().find(s => s.id === x.slot), u = c.images[x.slot];
+  return `<div class="aslot">${thumb(u)}<b>${esc(s ? s.label : x.slot)}</b><small>${u ? 'Shared with the Design Studio page.' : 'Empty: upload it under Design Studio below.'}</small>${rmBox('rmposter', 'slot:' + x.slot, 'Remove from gallery')}</div>`;
+};
+const projectFields = (c, p) => `<fieldset class="acard"><legend>${esc(p.title)}</legend><a class="aview" href="/projects/${p.slug}" target="_blank" rel="noopener">View page ${A}</a>
+<div class="acols">${slotCard(c, { id: `p-${p.slug}-cover`, label: 'Cover photo (home + projects page)' })}
+<div class="afields"><label>Title<input name="title:${p.slug}" value="${esc(p.title)}" maxlength="100"></label><label>Description<textarea name="desc:${p.slug}" rows="9" maxlength="3000">${esc(p.description)}</textarea>${PARA_HINT}</label></div></div>
+<h5>Carousel photos <span>(${p.photos.length})</span></h5>${p.photos.length ? `<div class="agrid">${p.photos.map((u, i) => photoCard(u, 'rmphoto:' + p.slug, 'Photo ' + (i + 1))).join('')}</div>` : '<p class="ahint">No photos yet.</p>'}
+${addPhotos('Add photos to the carousel (you can pick several)', 'photos:' + p.slug)}
+<label class="arm danger"><input type="checkbox" name="delproject" value="${p.slug}" data-title="${esc(p.title)}"> Delete this project</label></fieldset>`;
+
+const admin = (c, enq, m = {}) => {
+  const groups = {}; pageSlots().forEach(s => (groups[s.g] = groups[s.g] || []).push(s));
+  return layout({ title: 'Admin', solid: 1, nofoot: 1 }, `<section class="wrap adm"><div class="adm-top"><h2 class="h2">Admin</h2><form method="post" action="/admin/logout"><button class="btn-o">Log out</button></form></div>${notices(m)}
+<form id="adm-form" method="post" action="/admin/save" enctype="multipart/form-data">
+<h3>Marketing stats</h3><div class="astats">${[['clients', 'Satisfied Clients'], ['campaigns', 'Campaigns Delivered'], ['roi', 'Avg ROI Achieved'], ['audience', 'Audience Reached']].map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(c.stats[k] || '')}" placeholder="e.g. 120+" maxlength="20"></label>`).join('')}</div>
+<h3>Projects</h3>${c.projects.map(p => projectFields(c, p)).join('')}
+<fieldset class="acard new"><legend>Add a new project</legend><p class="ahint">Fill this in and press Update to add a project to the Projects page. The first three projects also appear on the home page.</p>
+<div class="acols"><div class="aslot">${thumb()}<b>Cover photo</b>${fileIn('Choose image', 'new_cover')}</div>
+<div class="afields"><label>Title<input name="new_title" maxlength="100" placeholder="Project name"></label><label>Description<textarea name="new_desc" rows="6" maxlength="3000"></textarea>${PARA_HINT}</label></div></div>
+${addPhotos('Carousel photos (you can pick several)', 'new_photos')}</fieldset>
+<h3>Poster gallery <small>Projects page, below the projects</small></h3>${c.posters.length ? `<div class="agrid">${c.posters.map((x, i) => posterCard(c, x, i)).join('')}</div>` : '<p class="ahint">No posters yet.</p>'}
+${addPhotos('Add posters (you can pick several)', 'posters')}
+<h3>Page images</h3>${Object.entries(groups).map(([g, list]) => `<h4>${esc(g)}</h4><div class="agrid">${list.map(s => slotCard(c, s)).join('')}</div>`).join('')}
+<div class="abar"><span>Saves everything on this page: text, new photos and removals.</span><button class="btn-t" type="submit">Update</button></div>
+</form>
 <h3>Enquiries (${enq.length})</h3>${enq.slice().reverse().map(e => `<div class="enq"><b>${esc(e.name)}</b> · ${esc(e.email)} · ${esc(e.company)} · ${esc(e.service)} · ${esc(e.at)}<p>${esc(e.message)}</p></div>`).join('') || '<p>No enquiries yet.</p>'}</section>`);
 };
 module.exports = { home, marketing, design, soon, about, projects, project, notFound, adminLogin, admin, slotList, DEPTS };

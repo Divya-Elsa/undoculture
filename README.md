@@ -5,8 +5,15 @@
 
 Open http://localhost:3000 — admin at /admin (default password stored as SHA-256: `240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9`; set your own with ADMIN_PASSWORD).
 
-## Adding photos
-Log in at `/admin`: every blank box on the site (home departments, Design workfolio, About, each project cover + 4 project images) has an Upload / Remove control. Works before and after deployment. Also edit Marketing stats, project descriptions, add/delete projects, and read contact-form enquiries.
+## Editing the site
+Log in at `/admin`. The whole page is one form: make any changes, then press **Update** at the bottom (it stays in view while you scroll). Nothing is saved until then, and the page warns you before you leave with unsaved changes.
+- **Projects**: edit the title and description (a blank line starts a new paragraph; the first one shows above the photo carousel, the rest below), replace the cover, add any number of carousel photos, remove photos, or tick *Delete this project*.
+- **Add a new project**: give it a title, description, cover and carousel photos.
+- **Poster gallery**: the photos shown on the Projects page under the thin line. It starts out linked to the Design Studio "Graphic Designs" images; remove those or add your own posters.
+- **Page images**: home departments, About, and the Design Studio workfolio.
+- Marketing stats and contact-form enquiries are on the same page.
+
+Up to 40 files of up to 15 MB each per Update. Stored files that nothing uses any more are deleted automatically.
 
 ## Deploying
 - Set `ADMIN_PASSWORD`, `SESSION_SECRET`, `NODE_ENV=production`.
