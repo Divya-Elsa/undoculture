@@ -134,7 +134,13 @@ if (af) {
     const inp = e.target; if (inp.type !== 'file') return;
     if (inp.multiple) { // several photos: small previews under the picker
       const pv = $('.apreview', inp.closest('.aadd'));
-      pv.replaceChildren(...[...inp.files].filter(f => f.type.startsWith('image/')).map(f => Object.assign(new Image(), { src: URL.createObjectURL(f), alt: '' })));
+      for (const el of pv.children) URL.revokeObjectURL(el.src);
+      pv.replaceChildren(...[...inp.files].map(f => {
+        const el = f.type.startsWith('video/') ? document.createElement('video') : new Image();
+        el.controls = true;
+        el.src = URL.createObjectURL(f);
+        return el;
+      }));
       return;
     }
     const slot = inp.closest('.aslot'), ph = slot && $('.ph', slot); if (!ph) return;
@@ -149,7 +155,7 @@ if (af) {
     const files = $$('input[type=file]', af).flatMap(i => [...i.files]), big = files.filter(f => f.size > MAX_MB * 1048576);
     const stop = msg => { e.preventDefault(); alert(msg); };
     if (files.length > MAX_FILES) return stop(`You picked ${files.length} files. Please upload at most ${MAX_FILES} at a time: press Update, then add the rest.`);
-    if (big.length) return stop(`${big.map(f => f.name).join(', ')} ${big.length > 1 ? 'are' : 'is'} larger than ${MAX_MB} MB. Please choose a smaller image.`);
+    if (big.length) return stop(`${big.map(f => f.name).join(', ')} ${big.length > 1 ? 'are' : 'is'} larger than ${MAX_MB} MB. Please choose a smaller file.`);
     const del = $$('input[name=delproject]:checked', af).map(i => `"${i.dataset.title}"`);
     if (del.length && !confirm(`Delete ${del.join(', ')}? The project and its photos will be removed. This can't be undone.`)) return e.preventDefault();
     dirty = false; btn.disabled = true; btn.textContent = 'Saving…';

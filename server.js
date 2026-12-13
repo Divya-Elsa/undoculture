@@ -42,6 +42,13 @@ const migrate = c => {
   }
   // The poster gallery starts out showing the Design Studio "Graphic Designs" images (linked, not copied).
   if (!Array.isArray(c.posters)) c.posters = [1, 2, 3, 4].map(i => ({ slot: `design-graphic-${i}` }));
+  c.categories ??= [
+    { id: 'branding', name: 'Branding Projects', type: 'projects' },
+    { id: 'posters', name: 'Posters', type: 'images' },
+    { id: 'logos', name: 'Logos', type: 'logos', items: [] },
+    { id: 'animations', name: 'Animations', type: 'videos', items: [] }
+  ];
+  for (const p of c.projects) p.category ??= 'branding';
   return c;
 };
 let content = DEFAULT_CONTENT;
@@ -55,7 +62,7 @@ app.set('trust proxy', 1);
 app.use(helmet({
   contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-    fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', 'blob:', ...(store.origin ? [store.origin] : [])], formAction: ["'self'"], frameAncestors: ["'none'"], objectSrc: ["'none'"], upgradeInsecureRequests: PROD ? [] : null
+    fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:', 'blob:', ...(store.origin ? [store.origin] : [])], mediaSrc: ["'self'", 'blob:', ...(store.origin ? [store.origin] : [])], formAction: ["'self'"], frameAncestors: ["'none'"], objectSrc: ["'none'"], upgradeInsecureRequests: PROD ? [] : null
   } },
   referrerPolicy: { policy: 'same-origin' },
   hsts: PROD ? undefined : false
@@ -130,10 +137,15 @@ const MAX_FILES = 40, MAX_MB = 15;
 const upload = multer({
   dest: path.join(os.tmpdir(), 'undoculture-uploads'),
   limits: { fileSize: MAX_MB * 1024 * 1024, files: MAX_FILES, fields: 2000, fieldSize: 64 * 1024 },
-  fileFilter: (q, f, cb) => { const ok = /^image\/(png|jpe?g|webp|gif|svg\+xml|avif)$/.test(f.mimetype); if (!ok) q.skipped = (q.skipped || 0) + 1; cb(null, ok); }
+  fileFilter: (q, f, cb) => {
+    const video = content.categories.some(g => g.type === 'videos' && f.fieldname === 'gallery:' + g.id);
+    const ok = video ? /^video\/(mp4|webm)$/.test(f.mimetype) : /^image\/(png|jpe?g|webp|gif|svg\+xml|avif)$/.test(f.mimetype);
+    if (!ok) q.skipped = (q.skipped || 0) + 1;
+    cb(null, ok);
+  }
 }).any();
 const receive = (q, r, n) => upload(q, r, e => e ? r.redirect('/admin?err=' + ({ LIMIT_FILE_SIZE: 'size', LIMIT_FILE_COUNT: 'count' }[e.code] || 'upload')) : n());
-const urlsOf = c => new Set([...Object.values(c.images), ...c.projects.flatMap(p => p.photos), ...c.posters.map(x => x.url).filter(Boolean)]);
+const urlsOf = c => new Set([...Object.values(c.images), ...c.projects.flatMap(p => p.photos), ...c.categories.flatMap(g => g.items || []), ...c.posters.map(x => x.url).filter(Boolean)]);
 const posterKey = x => x.slot ? 'slot:' + x.slot : x.url;
 
 app.post('/admin/save', guard, receive, ah(async (q, r) => {
@@ -141,7 +153,7 @@ app.post('/admin/save', guard, receive, ah(async (q, r) => {
   const list = k => [].concat(b[k] ?? []).filter(v => typeof v === 'string');
   const filesFor = k => files.filter(f => f.fieldname === k);
   const put = async (prefix, f) => {
-    const ext = (path.extname(f.originalname).toLowerCase().match(/^\.[a-z0-9]{1,5}$/) || [''])[0];
+    const ext = f.mimetype.startsWith("video/") ? "." + f.mimetype.slice(6) : (path.extname(f.originalname).toLowerCase().match(/^\.[a-z0-9]{1,5}$/) || [''])[0];
     const url = await store.putImage(`${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`, await fs.promises.readFile(f.path), f.mimetype);
     made.push(url); return url;
   };
@@ -149,6 +161,20 @@ app.post('/admin/save', guard, receive, ah(async (q, r) => {
   try {
     ['clients', 'campaigns', 'roi', 'audience'].forEach(k => { if (typeof b[k] === 'string') next.stats[k] = str(b[k], 20); });
 
+    const name = str(b.category_name, 60);
+    if (name && ['projects', 'images', 'logos', 'videos'].includes(b.category_type)) {
+      if (next.categories.some(g => g.name.toLowerCase() === name.toLowerCase() || g.id === name.toLowerCase())) {
+        flags.push('duplicate=1');
+      } else {
+        next.categories.push({ id: crypto.randomUUID(), name, type: b.category_type, items: [] });
+      }
+    }
+    for (const g of next.categories) {
+      if (g.type === 'projects' || g.id === 'posters') continue;
+      const remove = new Set(list('remove:' + g.id));
+      g.items = g.items.filter(u => !remove.has(u));
+      for (const f of filesFor('gallery:' + g.id)) g.items.push(await put('gallery', f));
+    }
     // projects: delete, then edit what is left
     const gone = new Set(list('delproject'));
     next.projects = next.projects.filter(p => !gone.has(p.slug));
@@ -159,14 +185,17 @@ app.post('/admin/save', guard, receive, ah(async (q, r) => {
       const rm = new Set(list('rmphoto:' + p.slug)); p.photos = p.photos.filter(u => !rm.has(u));
       for (const f of filesFor('photos:' + p.slug)) p.photos.push(await put(`p-${p.slug}`, f));
     }
-    const title = str(b.new_title, 100);
-    if (title) {
-      let s = slug(title), n = s, i = 2; while (next.projects.some(p => p.slug === n)) n = s + '-' + i++;
-      const p = { slug: n, title, description: str(b.new_desc, 3000), photos: [] };
-      for (const f of filesFor('new_photos')) p.photos.push(await put(`p-${n}`, f));
-      for (const f of filesFor('new_cover').slice(0, 1)) next.images[`p-${n}-cover`] = await put(`p-${n}-cover`, f);
-      next.projects.push(p);
-    } else if (filesFor('new_photos').length || filesFor('new_cover').length || str(b.new_desc, 1)) flags.push('nt=1');
+    for (const group of next.categories.filter(g => g.type === 'projects')) {
+      const suffix = ':' + group.id;
+      const title = str(b['new_title' + suffix], 100);
+      if (title) {
+        let s = slug(title), n = s, i = 2; while (next.projects.some(p => p.slug === n)) n = s + '-' + i++;
+        const p = { category: group.id, slug: n, title, description: str(b['new_desc' + suffix], 3000), photos: [] };
+        for (const f of filesFor('new_photos' + suffix)) p.photos.push(await put(`p-${n}`, f));
+        for (const f of filesFor('new_cover' + suffix).slice(0, 1)) next.images[`p-${n}-cover`] = await put(`p-${n}-cover`, f);
+        next.projects.push(p);
+      } else if (filesFor('new_photos' + suffix).length || filesFor('new_cover' + suffix).length || str(b['new_desc' + suffix], 1)) flags.push('nt=1');
+    }
 
     // poster gallery
     const rmp = new Set(list('rmposter'));
