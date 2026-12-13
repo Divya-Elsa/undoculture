@@ -40,7 +40,7 @@ const footer = (big, noglow) => `${noglow ? '' : '<div class="glow"></div>'}<foo
 const layout = (o, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(o.title)} — UndoCulture</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" href="/img/favicon.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><script src="/js/splash.js"></script><link rel="stylesheet" href="/css/style.css"></head><body class="t-${o.theme || 'home'} ${o.cls || ''}"><div class="splash-el" aria-hidden="true"><img src="/img/logo.png" alt=""></div>${nav(o.active, o)}${body}${o.nofoot ? '' : o.minfoot ? minfooter() : footer(o.big, o.noglow)}<script src="/js/main.js"></script></body></html>`;
+<link rel="icon" type="image/png" href="/img/favicon.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><script src="/js/splash.js"></script><link rel="stylesheet" href="/css/style.css"></head><body class="t-${o.theme || 'home'} ${o.cls || ''}"><div class="splash-el" aria-hidden="true"><img src="/img/logo.png" alt=""></div>${o.nofoot ? '<div class="wrap admin-home"><a class="btn-o" href="/">Back to home page</a></div>' : nav(o.active, o)}${body}${o.nofoot ? '' : o.minfoot ? minfooter() : footer(o.big, o.noglow)}<script src="/js/main.js"></script></body></html>`;
 
 const ctaCard = `<section class="wrap"><div class="cta-card"><h2>Lets make<br>something matter.</h2><a class="ulink" href="/#contact">TELL US ABOUT IT ${A}</a></div></section>`;
 const hero = (h, o = {}) => `<section class="hero ${o.tall ? 'tall' : ''}"><div class="orb"></div>${o.ghost ? `<span class="ghost a">${o.ghost}</span><span class="ghost b">${o.ghost}</span>` : ''}<div class="hero-in">${h}</div></section>`;
@@ -48,8 +48,8 @@ const projCard = (c, p) => `<a class="pcard" href="/projects/${p.slug}">${img(c,
 
 const home = c => layout({ title: 'Home', active: 'home', big: 1, noglow: 1 }, `
 ${hero(`<h1><span class="acc">Undo</span> the<br>ordinary<span class="acc">.</span></h1><p>We are a <b>creative design agency</b> committed to crafting impactful visual experiences and delivering diverse <b>design solutions</b> that build memorable brands across the globe.</p>`, { tall: 1 })}
-<section class="wrap depts"><div class="dimg">${DEPTS.map((d, i) => img(c, 'dept-' + d.k, 'r-sq' + (i === 1 ? ' on' : ''), `data-i="${i}"`)).join('')}</div>
-<div><small class="eyebrow">OUR DEPARTMENTS</small><ul class="acc-list">${DEPTS.map((d, i) => `<li class="${i === 1 ? 'open' : ''}" data-i="${i}"><button type="button"><span>${d.n}</span>${A.replace('14', '28').replace('14', '28')}</button><div class="ac"><div><p>${d.d}</p></div></div></li>`).join('')}</ul></div></section>
+<section class="wrap depts"><div class="dimg">${DEPTS.map((d, i) => img(c, 'dept-' + d.k, 'r-sq' + (d.k === 'design' ? ' on' : ''), `data-i="${i}"`)).join('')}</div>
+<div><small class="eyebrow">OUR DEPARTMENTS</small><ul class="acc-list">${DEPTS.map((d, i) => `<li class="${d.k === 'design' ? 'open' : ''}" data-i="${i}"><button type="button"><span>${d.n}</span>${A.replace('14', '28').replace('14', '28')}</button><div class="ac"><div><p>${d.d}</p></div></div></li>`).join('')}</ul></div></section>
 <section class="focus"><h2>We bring <em>ideas</em> into <em>focus</em></h2><p>We are Undo Culture. We believe good ideas deserve to be seen, heard and experienced. What started with a passion for creativity has grown into a multidisciplinary studio bringing design, digital marketing, architecture and community under one roof. We bring together different perspectives, skills and creative minds to turn ambitious ideas into meaningful work. Our approach is rooted in curiosity, collaboration and the courage to challenge the ordinary. From shaping identities to creating experiences, we believe every detail has the power to make a difference. We don't just create for today; we create work that leaves a lasting impression.</p><a class="btn-o" href="/about">About Us</a></section>
 <section class="wrap good"><div class="good-head"><h2>Good work<br>speaks for itself.</h2><a class="ulink sm" href="/projects">OUR PROJECTS ${A}</a></div>
 <div class="grid3">${c.projects.slice(0, 3).map(p => projCard(c, p)).join('')}</div></section>
@@ -89,7 +89,7 @@ ${hero('<h1>Make your mark.</h1>', { ghost: 'Design' })}
 <ul class="rule-list">${['Logo Design & Brand Identity', 'Branding & Corporate Collateral', 'Packaging & Print Design', 'Graphic & Social Media Design', 'Motion Graphics & Video', 'Web Design & Development' , 'UI/UX Design', 'Art Direction & Creative Direction' ].map(t => `<li>${t}</li>`).join('')}</ul></section>
 <section class="band"><div class="wrap"><p>Built to stand out.<br>Designed to be remembered.</p></div></section>
 <section class="wrap pad"><small class="eyebrow">WHAT WE HAVE DONE SO FAR</small><h2 class="h2">Our workfolio</h2>
-${WORKFOLIO.map(([k, t]) => `<div class="wf-h"><h3>${t}</h3><i></i><a class="vall" href="/projects">VIEW ALL <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 3.5 3 3 3-3"/></svg></a></div><div class="grid4" data-gallery>${[1, 2, 3, 4].map(i => img(c, `design-${k}-${i}`, 'r-4x3')).join('')}</div>`).join('')}</section>${ctaCard}`);
+${WORKFOLIO.map(([k, t]) => `<div class="wf-h"><h3>${t}</h3><i></i><a class="vall" href="/projects">VIEW ALL ${A}</a></div><div class="grid4" data-gallery>${[1, 2, 3, 4].map(i => img(c, `design-${k}-${i}`, 'r-4x3')).join('')}</div>`).join('')}</section>${ctaCard}`);
 
 const soon = d => layout({ title: d.full, active: 'dept' }, `${hero(`<h1><span class="acc">Coming</span> soon<span class="acc">.</span></h1><p><b>${d.full}</b> is on its way. ${esc(d.s || '')}</p>`, { tall: 1 })}${ctaCard}`);
 
@@ -103,9 +103,15 @@ const about = c => layout({ title: 'About', active: 'about', cls: 'scaled' }, `
 
 // Poster gallery entries are either an uploaded image ({url}) or a link to a fixed image slot ({slot}).
 const posterUrls = c => (c.posters || []).map(x => x.slot ? c.images[x.slot] : x.url).filter(Boolean);
-const projects = c => { const ps = posterUrls(c);
-  return layout({ title: 'Projects', active: 'projects', solid: 1 }, `<section class="wrap pad"><small class="eyebrow">OUR PROJECTS</small><h2 class="h2">Good work<br>speaks for itself.</h2><div class="grid3 mt">${c.projects.map(p => projCard(c, p)).join('')}</div>
-${ps.length ? `<hr class="thin"><small class="eyebrow">POSTERS &amp; GRAPHICS</small><div class="posters mt" data-gallery>${ps.map(u => `<div class="pst"><img src="${esc(u)}" alt="Poster design" loading="lazy"></div>`).join('')}</div>` : ''}</section>`); };
+const video = u => `<video controls playsinline preload="metadata" src="${esc(u)}"></video>`;
+const categoryBody = (c, g) => {
+  if (g.type === 'projects') return `<div class="grid3">${c.projects.filter(p => p.category === g.id).map(p => projCard(c, p)).join('')}</div>`;
+  if (g.type === 'videos') return `<div class="grid3 videos">${g.items.map(video).join('')}</div>`;
+  const urls = g.id === 'posters' ? posterUrls(c) : g.items;
+  return `<div class="${g.type === 'logos' ? 'logo-grid' : 'posters'}" data-gallery>${urls.map((u, i) => `<div class="pst"><img src="${esc(u)}" alt="${esc(g.name)} ${i + 1}" loading="lazy"></div>`).join('')}</div>`;
+};
+const projects = c => layout({ title: 'Projects', active: 'projects', solid: 1 }, `<section class="wrap pad"><small class="eyebrow">OUR PROJECTS</small><h2 class="h2">Good work<br>speaks for itself.</h2>
+${c.categories.map(g => `<div class="wf-h"><h3>${esc(g.name)}</h3><i></i></div>${categoryBody(c, g)}`).join('')}</section>`);
 
 // Endless photo carousel: the photos are repeated until one set is wider than the
 // screen, then the set is drawn twice and slid left by exactly one set width.
@@ -142,7 +148,8 @@ const notices = m => {
   const n = [], skip = Number(m.skip) || 0;
   if (m.err) n.push(['bad', ADMIN_MSG[m.err] || ADMIN_MSG.upload]);
   if (m.ok) n.push(['good', 'Changes saved.']);
-  if (skip > 0) n.push(['warn', `${skip} file${skip > 1 ? 's were' : ' was'} skipped because ${skip > 1 ? 'they are not images' : 'it is not an image'}.`]);
+  if (m.duplicate) n.push(['warn', 'That category already exists. Choose a different name.']);
+  if (skip > 0) n.push(['warn', `Skipped ${skip} unsupported files. Use MP4 or WebM for videos and images elsewhere.`]);
   if (m.nt) n.push(['warn', 'The new project was not added because it had no title. Please give it a title and choose its photos again.']);
   return n.map(([k, t]) => `<p class="anote ${k}" role="status">${t}</p>`).join('');
 };
@@ -166,20 +173,35 @@ const projectFields = (c, p) => `<fieldset class="acard"><legend>${esc(p.title)}
 ${addPhotos('Add photos to the carousel (you can pick several)', 'photos:' + p.slug)}
 <label class="arm danger"><input type="checkbox" name="delproject" value="${p.slug}" data-title="${esc(p.title)}"> Delete this project</label></fieldset>`;
 
+const categoryEditor = (c, g) => {
+  if (g.type === 'projects') return `${c.projects.filter(p => p.category === g.id).map(p => projectFields(c, p)).join('')}
+<fieldset class="acard new"><legend>Add a new project</legend><p class="ahint">Fill this in and press Update to add a project to the Projects page. The first three projects also appear on the home page.</p>
+<div class="acols"><div class="aslot">${thumb()}<b>Cover photo</b>${fileIn('Choose image', 'new_cover:' + g.id)}</div>
+<div class="afields"><label>Title<input name="new_title:${g.id}" maxlength="100" placeholder="Project name"></label><label>Description<textarea name="new_desc:${g.id}" rows="6" maxlength="3000"></textarea>${PARA_HINT}</label></div></div>
+${addPhotos('Carousel photos (you can pick several)', 'new_photos:' + g.id)}</fieldset>
+`;
+  if (g.id === 'posters') return `${c.posters.length ? `<div class="agrid">${c.posters.map((x, i) => posterCard(c, x, i)).join('')}</div>` : '<p class="ahint">No posters yet.</p>'}
+${addPhotos('Add posters (you can pick several)', 'posters')}
+`;
+  const videos = g.type === 'videos';
+  return `<div class="agrid">${g.items.map(u => `<div class="aslot">${videos ? video(u) : thumb(u)}${rmBox('remove:' + g.id, u)}</div>`).join('')}</div>
+  <div class="aadd"><label class="afile"><span>${videos ? 'Add videos (MP4 or WebM, up to 15 MB each)' : 'Add images'}</span>
+  <input type="file" multiple name="gallery:${g.id}" accept="${videos ? 'video/mp4,video/webm' : 'image/*'}"></label><div class="apreview"></div></div>`;
+};
+
 const admin = (c, enq, m = {}) => {
   const groups = {}; pageSlots().forEach(s => (groups[s.g] = groups[s.g] || []).push(s));
   return layout({ title: 'Admin', solid: 1, nofoot: 1 }, `<section class="wrap adm"><div class="adm-top"><h2 class="h2">Admin</h2><form method="post" action="/admin/logout"><button class="btn-o">Log out</button></form></div>${notices(m)}
 <form id="adm-form" method="post" action="/admin/save" enctype="multipart/form-data">
 <h3>Marketing stats</h3><div class="astats">${[['clients', 'Satisfied Clients'], ['campaigns', 'Campaigns Delivered'], ['roi', 'Avg ROI Achieved'], ['audience', 'Audience Reached']].map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(c.stats[k] || '')}" placeholder="e.g. 120+" maxlength="20"></label>`).join('')}</div>
-<h3>Projects</h3>${c.projects.map(p => projectFields(c, p)).join('')}
-<fieldset class="acard new"><legend>Add a new project</legend><p class="ahint">Fill this in and press Update to add a project to the Projects page. The first three projects also appear on the home page.</p>
-<div class="acols"><div class="aslot">${thumb()}<b>Cover photo</b>${fileIn('Choose image', 'new_cover')}</div>
-<div class="afields"><label>Title<input name="new_title" maxlength="100" placeholder="Project name"></label><label>Description<textarea name="new_desc" rows="6" maxlength="3000"></textarea>${PARA_HINT}</label></div></div>
-${addPhotos('Carousel photos (you can pick several)', 'new_photos')}</fieldset>
-<h3>Poster gallery <small>Projects page, below the projects</small></h3>${c.posters.length ? `<div class="agrid">${c.posters.map((x, i) => posterCard(c, x, i)).join('')}</div>` : '<p class="ahint">No posters yet.</p>'}
-${addPhotos('Add posters (you can pick several)', 'posters')}
+<h3>Projects page</h3><h4>Categories</h4>
+${c.categories.map(g => `<details class="category"><summary>${g.id === 'branding' ? 'Branding' : esc(g.name)}</summary>${categoryEditor(c, g)}</details>`).join('')}
+<details class="category"><summary>Add a category</summary><div class="afields">
+<label>Category name<input name="category_name" maxlength="60"></label>
+<label>Layout<select name="category_type"><option value="projects">Project cards</option><option value="images">Poster gallery</option><option value="logos">Logo grid</option><option value="videos">Video gallery</option></select></label>
+<p class="ahint">Press Update to create the category, then open it to add work.</p></div></details>
 <h3>Page images</h3>${Object.entries(groups).map(([g, list]) => `<h4>${esc(g)}</h4><div class="agrid">${list.map(s => slotCard(c, s)).join('')}</div>`).join('')}
-<div class="abar"><span>Saves everything on this page: text, new photos and removals.</span><button class="btn-t" type="submit">Update</button></div>
+<div class="abar"><span>Saves everything on this page: text, uploads and removals.</span><button class="btn-t" type="submit">Update</button></div>
 </form>
 <h3>Enquiries (${enq.length})</h3>${enq.slice().reverse().map(e => `<div class="enq"><b>${esc(e.name)}</b> · ${esc(e.email)} · ${esc(e.company)} · ${esc(e.service)} · ${esc(e.at)}<p>${esc(e.message)}</p></div>`).join('') || '<p>No enquiries yet.</p>'}</section>`);
 };
